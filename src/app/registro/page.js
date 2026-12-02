@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Input from '@/components/ui/Input';
-import Select from '@/components/ui/Select';
 import Button from '@/components/ui/Button';
 import toast from 'react-hot-toast';
 import { FiMail, FiLock, FiUser } from 'react-icons/fi';
@@ -14,7 +13,6 @@ export default function RegistroPage() {
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rol, setRol] = useState('jugador');
   const [loading, setLoading] = useState(false);
   const { signUp } = useAuth();
   const router = useRouter();
@@ -27,7 +25,8 @@ export default function RegistroPage() {
     }
 
     setLoading(true);
-    const { data, error } = await signUp(email, password, rol, nombre);
+    // El registro público siempre crea una cuenta de jugador: el rol solo lo cambia un preparador.
+    const { error } = await signUp(email, password, nombre);
     setLoading(false);
 
     if (error) {
@@ -79,15 +78,9 @@ export default function RegistroPage() {
             required
           />
 
-          <Select
-            label="Tipo de Usuario (Rol)"
-            value={rol}
-            onChange={(e) => setRol(e.target.value)}
-            options={[
-              { value: 'jugador', label: '🏃 Jugador de Fútbol' },
-              { value: 'preparador', label: '⚽ Preparador Físico / Cuerpo Técnico' },
-            ]}
-          />
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            La cuenta se crea como jugador. El club te asigna la división; si sos parte del cuerpo técnico, pedile el alta a un preparador.
+          </p>
 
           <Button type="submit" loading={loading} className="w-full mt-4" size="lg">
             Registrarse

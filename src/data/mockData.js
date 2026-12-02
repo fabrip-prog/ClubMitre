@@ -62,12 +62,45 @@ export function getDivisionInfo(nombreODivId) {
   };
 }
 
+// 1.b CUENTAS DE USUARIO DEL MODO DEMO (equivalente a la tabla `usuarios`)
+// Login sin contraseña: solo existe cuando no hay Supabase configurado.
+// "Lautaro Benítez" es una cuenta de jugador sin ficha vinculada, para probar
+// el aviso de cuentas sin asignar de la sección Administración del preparador.
+export const mockUsuarios = [
+  {
+    id: '11111111-1111-1111-1111-111111111111',
+    email: 'preparador@clubmitre.com',
+    nombre_completo: 'Prof. Carlos Martínez (PF)',
+    rol: 'preparador',
+    activo: true,
+    created_at: '2026-11-01T10:05:00.000Z',
+  },
+  {
+    id: '22222222-2222-2222-2222-222222222222',
+    email: 'jugador@clubmitre.com',
+    nombre_completo: 'Facundo Juárez',
+    rol: 'jugador',
+    activo: true,
+    created_at: '2026-11-01T10:10:00.000Z',
+  },
+  {
+    id: '44444444-4444-4444-4444-444444444444',
+    email: 'lautaro@clubmitre.com',
+    nombre_completo: 'Lautaro Benítez',
+    rol: 'jugador',
+    activo: true,
+    created_at: '2026-11-28T18:30:00.000Z',
+  },
+];
+
 // 2. JUGADORES CON RELACIÓN MUCHOS A MUCHOS A DIVISIONES
 // Ejemplo: Facundo Juárez juega en DOS divisiones (Primera y Sub21).
 // Ejemplo: Marcos Sánchez juega en UNA sola división (Tercera).
+// `usuario_id` vincula la ficha con su cuenta (como jugadores.usuario_id en la base).
 export const mockJugadores = [
   {
     id: '1',
+    usuario_id: '22222222-2222-2222-2222-222222222222',
     nombre: 'Facundo',
     apellido: 'Juárez',
     nombre_completo: 'Facundo Juárez',

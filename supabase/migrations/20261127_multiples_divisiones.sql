@@ -33,13 +33,39 @@ CREATE TABLE IF NOT EXISTS jugador_divisiones (
 );
 
 -- 3. MIGRACIÓN DE DATOS EXISTENTES
--- Migrar la división actual de los jugadores a la nueva relación sin perder datos
+-- Migrar la división actual de los jugadores a la nueva relación sin perder datos.
+-- Las columnas jugadores.categoria / jugadores.division solo existen en bases
+-- creadas con un esquema viejo (ninguna migración las crea). En una base nueva
+-- este bloque no hace nada; por eso la consulta se arma dinámicamente y solo
+-- con las columnas que existan.
 DO $$
 DECLARE
     r RECORD;
     div_id UUID;
+    tiene_categoria BOOLEAN;
+    tiene_division BOOLEAN;
 BEGIN
-    FOR r IN SELECT id, categoria, division FROM jugadores WHERE categoria IS NOT NULL OR division IS NOT NULL LOOP
+    SELECT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'jugadores' AND column_name = 'categoria'
+    ) INTO tiene_categoria;
+    SELECT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'jugadores' AND column_name = 'division'
+    ) INTO tiene_division;
+
+    IF NOT tiene_categoria AND NOT tiene_division THEN
+        RAISE NOTICE 'jugadores no tiene columnas categoria/division: no hay datos viejos para migrar.';
+        RETURN;
+    END IF;
+
+    FOR r IN EXECUTE format(
+        'SELECT id, %s AS categoria, %s AS division FROM jugadores',
+        CASE WHEN tiene_categoria THEN 'categoria::text' ELSE 'NULL::text' END,
+        CASE WHEN tiene_division THEN 'division::text' ELSE 'NULL::text' END
+    ) LOOP
+        CONTINUE WHEN r.categoria IS NULL AND r.division IS NULL;
+
         -- Buscar coincidencia o asignar 'Primera' por defecto
         SELECT id INTO div_id FROM divisiones
         WHERE LOWER(nombre) = LOWER(r.division)

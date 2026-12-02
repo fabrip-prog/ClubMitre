@@ -12,7 +12,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const { signIn } = useAuth();
+  const { signIn, authError, modoDemo } = useAuth();
   const router = useRouter();
 
   const handleLogin = async (e) => {
@@ -34,14 +34,10 @@ export default function LoginPage() {
     }
   };
 
+  // Solo en modo demo: el login demo ignora la contraseña, se completa para pasar la validación del form.
   const setDemoRole = (role) => {
-    if (role === 'preparador') {
-      setEmail('preparador@clubmitre.com');
-      setPassword('password123');
-    } else {
-      setEmail('jugador@clubmitre.com');
-      setPassword('password123');
-    }
+    setEmail(`${role}@clubmitre.com`);
+    setPassword('password123');
   };
 
   return (
@@ -64,28 +60,36 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Demo Fast Access */}
-        <div className="mb-6 p-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50">
-          <p className="text-[11px] font-bold text-red-800 dark:text-red-300 text-center uppercase tracking-wider mb-2">
-            Accesos Rápidos Demo
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setDemoRole('preparador')}
-              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition-colors shadow-sm"
-            >
-              ⚽ Como Preparador
-            </button>
-            <button
-              type="button"
-              onClick={() => setDemoRole('jugador')}
-              className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
-            >
-              🏃 Como Jugador
-            </button>
+        {authError && (
+          <div className="mb-4 p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs font-semibold text-amber-800 dark:text-amber-300 text-center">
+            {authError}
           </div>
-        </div>
+        )}
+
+        {/* Demo Fast Access: no existe con Supabase configurado */}
+        {modoDemo && (
+          <div className="mb-6 p-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50">
+            <p className="text-[11px] font-bold text-red-800 dark:text-red-300 text-center uppercase tracking-wider mb-2">
+              Accesos Rápidos Demo
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setDemoRole('preparador')}
+                className="py-1.5 px-3 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700 transition-colors shadow-sm"
+              >
+                ⚽ Como Preparador
+              </button>
+              <button
+                type="button"
+                onClick={() => setDemoRole('jugador')}
+                className="py-1.5 px-3 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 transition-colors"
+              >
+                🏃 Como Jugador
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Form */}
         <form onSubmit={handleLogin} className="space-y-4">

@@ -7,6 +7,7 @@ import StatCard from '@/components/ui/StatCard';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Link from 'next/link';
+import SeccionAdministracion from '@/components/admin/SeccionAdministracion';
 import {
   FiUsers,
   FiCheckCircle,
@@ -92,6 +93,9 @@ export default function PreparadorDashboard() {
           </Link>
         </div>
       </div>
+
+      {/* Administración del club: cuentas, roles y divisiones */}
+      <SeccionAdministracion />
 
       {/* Indicadores simples y cotidianos */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

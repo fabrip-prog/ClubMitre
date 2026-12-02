@@ -1,39 +1,19 @@
 'use client';
 
+import { Fragment } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
-import {
-  FiHome,
-  FiUsers,
-  FiClipboard,
-  FiCalendar,
-  FiUser,
-  FiCheckCircle,
-  FiLogOut,
-} from 'react-icons/fi';
+import { FiLogOut } from 'react-icons/fi';
 import Avatar from '@/components/ui/Avatar';
+import { getNavLinks, SUBTITULO_PANEL } from '@/components/layout/navLinks';
+import { ETIQUETAS_ROL } from '@/lib/permisos';
 
 export default function Sidebar({ role = 'preparador' }) {
   const pathname = usePathname();
   const { profile, signOut } = useAuth();
 
-  const preparadorLinks = [
-    { href: '/preparador', label: 'Inicio', icon: <FiHome className="w-5 h-5" /> },
-    { href: '/preparador/jugadores', label: 'Plantel de Jugadores', icon: <FiUsers className="w-5 h-5" /> },
-    { href: '/preparador/rutinas', label: 'Rutinas de Entrenamiento', icon: <FiClipboard className="w-5 h-5" /> },
-    { href: '/preparador/fixture', label: 'Fixture de Partidos', icon: <FiCalendar className="w-5 h-5" /> },
-  ];
-
-  const jugadorLinks = [
-    { href: '/jugador', label: 'Inicio', icon: <FiHome className="w-5 h-5" /> },
-    { href: '/jugador/rutinas', label: 'Mis Rutinas', icon: <FiClipboard className="w-5 h-5" /> },
-    { href: '/jugador/progreso', label: 'Mi Progreso y Peso', icon: <FiCheckCircle className="w-5 h-5" /> },
-    { href: '/jugador/partidos', label: 'Mis Partidos', icon: <FiCalendar className="w-5 h-5" /> },
-    { href: '/jugador/perfil', label: 'Mi Perfil', icon: <FiUser className="w-5 h-5" /> },
-  ];
-
-  const links = role === 'preparador' ? preparadorLinks : jugadorLinks;
+  const links = getNavLinks(role);
 
   return (
     <aside className="hidden lg:flex flex-col w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 h-screen sticky top-0 select-none">
@@ -51,7 +31,7 @@ export default function Sidebar({ role = 'preparador' }) {
             MITRE SAN PEDRO
           </h1>
           <p className="text-[10px] font-extrabold text-red-600 dark:text-red-400 uppercase tracking-widest mt-0.5">
-            {role === 'preparador' ? 'Preparación Física' : 'Portal Jugador'}
+            {SUBTITULO_PANEL[role] || SUBTITULO_PANEL.jugador}
           </p>
         </div>
       </div>
@@ -61,18 +41,24 @@ export default function Sidebar({ role = 'preparador' }) {
         {links.map((link) => {
           const isActive = pathname === link.href;
           return (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-bold transition-all ${
-                isActive
-                  ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
-                  : 'text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-slate-800 hover:text-red-600 dark:hover:text-red-400'
-              }`}
-            >
-              <span>{link.icon}</span>
-              <span>{link.label}</span>
-            </Link>
+            <Fragment key={link.href}>
+              {link.seccion && (
+                <p className="pt-4 mt-2 px-3.5 border-t border-slate-200 dark:border-slate-800 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
+                  {link.seccion}
+                </p>
+              )}
+              <Link
+                href={link.href}
+                className={`flex items-center gap-3.5 px-3.5 py-3 rounded-xl text-sm font-bold transition-all ${
+                  isActive
+                    ? 'bg-red-600 text-white shadow-md shadow-red-600/30'
+                    : 'text-slate-600 dark:text-slate-400 hover:bg-red-50 dark:hover:bg-slate-800 hover:text-red-600 dark:hover:text-red-400'
+                }`}
+              >
+                <span>{link.icon}</span>
+                <span>{link.label}</span>
+              </Link>
+            </Fragment>
           );
         })}
       </nav>
@@ -87,7 +73,7 @@ export default function Sidebar({ role = 'preparador' }) {
                 {profile?.nombre_completo || 'Usuario'}
               </p>
               <p className="text-[10px] text-slate-500 dark:text-slate-400 capitalize truncate">
-                {profile?.rol || role}
+                {ETIQUETAS_ROL[profile?.rol] || role}
               </p>
             </div>
           </div>
