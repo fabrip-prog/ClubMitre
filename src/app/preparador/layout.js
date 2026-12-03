@@ -1,32 +1,14 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
 import Sidebar from '@/components/layout/Sidebar';
 import Header from '@/components/layout/Header';
+import { useGuardPanel, PantallaCarga } from '@/components/layout/useGuardPanel';
 
+// Solo preparadores: incluye la sección Administración (/preparador/administracion).
 export default function PreparadorLayout({ children }) {
-  const { user, profile, loading } = useAuth();
-  const router = useRouter();
+  const { loading, autorizado } = useGuardPanel('ver_panel_preparador');
 
-  useEffect(() => {
-    if (!loading) {
-      if (!user) {
-        router.replace('/login');
-      } else if (profile?.rol && profile.rol !== 'preparador') {
-        router.replace('/jugador');
-      }
-    }
-  }, [user, profile, loading, router]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-white">
-        <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (loading || !autorizado) return <PantallaCarga />;
 
   return (
     <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950">

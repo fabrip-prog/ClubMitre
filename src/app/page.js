@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { panelInicial } from '@/lib/permisos';
 
 export default function Home() {
   const { user, profile, loading } = useAuth();
@@ -10,13 +11,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loading) {
-      if (!user) {
-        router.replace('/login');
-      } else if (profile?.rol === 'preparador') {
-        router.replace('/preparador');
-      } else {
-        router.replace('/jugador');
-      }
+      // Sin rol reconocido no hay panel: de vuelta al login.
+      router.replace(user ? panelInicial(profile?.rol) || '/login' : '/login');
     }
   }, [user, profile, loading, router]);
 

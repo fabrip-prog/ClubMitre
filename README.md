@@ -29,7 +29,7 @@
   - **Gráficos de Líneas** para evolución semestral de tiempos (Sprint 20m, 30m), volumen en km y salto vertical (CMJ).
   - **Gráficos de Barras** para ranking del plantel en velocidad máxima pico (GPS) y sprints de alta intensidad.
 - **Formularios Simples y Rápidos:** Diseñados con selectores táctiles, botones rápidos y escalas 1-10 pensados para completar desde el celular en el vestuario en menos de 1 minuto.
-- **Doble Rol Estricto:** Vistas, permisos y menús totalmente diferenciados para el **Preparador Físico** y para el **Jugador**.
+- **Roles Estrictos:** Vistas, permisos y menús diferenciados para el **Preparador Físico** (que además administra el club) y el **Jugador** (matriz única en `src/lib/permisos.js`).
 - **Dark Mode / Light Mode:** Alternador instantáneo con persistencia en almacenamiento local.
 - **Cero TypeScript:** Todo el código fuente está escrito en **JavaScript estándar**.
 
@@ -70,8 +70,10 @@ plantillaMitre/
     │   ├── layout.js               # Layout principal con Providers
     │   ├── page.js                 # Redirección automática según rol
     │   ├── login/page.js           # Inicio de sesión con accesos directos demo
-    │   ├── registro/page.js        # Registro de usuarios y asignación de rol
+    │   ├── registro/page.js        # Registro público (siempre crea una cuenta de jugador)
+    │   ├── api/admin/integrantes/  # Route Handler de alta de cuentas (service role, solo servidor)
     │   ├── preparador/             # PORTAL PREPARADOR FÍSICO
+    │   │   ├── administracion/     # Usuarios y roles, alta de integrantes y divisiones
     │   │   ├── layout.js           # Barra lateral fija, navegación y guardias
     │   │   ├── page.js             # Dashboard general con KPIs y gráficos
     │   │   ├── jugadores/          # Listado del plantel y alta de jugadores
@@ -132,6 +134,12 @@ plantillaMitre/
 ## 👥 Módulos y Funcionalidades por Rol
 
 ### 1. Rol: Preparador Físico / Cuerpo Técnico
+El preparador también **administra el club**: además de lo de abajo, tiene la sección **Administración** en su menú y un resumen en su dashboard.
+- **Resumen en el dashboard (`/preparador`):** cuentas por rol, jugadores por división y aviso destacado de las cuentas de jugador **SIN ASIGNAR**.
+- **Usuarios y Roles (`/preparador/administracion/usuarios`):** búsqueda, filtro por rol, cambio de rol con confirmación y activar/desactivar cuentas. Nadie puede quitarse su propio rol ni desactivarse, y siempre queda al menos un preparador activo.
+- **Nuevo Integrante (`/preparador/administracion/integrantes`):** alta de jugador o de otro preparador. Para jugadores: posición, dorsal y divisiones (una principal), o vínculo con una ficha ya cargada. Con Supabase genera una contraseña temporal que se muestra **una sola vez**.
+- **Divisiones (`/preparador/administracion/divisiones`):** jugadores de cada división, asignar y quitar (mínimo una división por jugador) y vincular cuentas con fichas.
+
 1. **Dashboard General (`/preparador`):**
    - Resumen en tiempo real del plantel activo, porcentaje de asistencia semanal, jugadores en kinesiología y carga acumulada.
    - Radar comparativo del jugador seleccionado vs. el promedio del plantel.
@@ -192,6 +200,7 @@ plantillaMitre/
    - Visualización de comentarios y consejos dejados por el preparador físico o cuerpo médico.
 8. **Notificaciones (`/jugador/notificaciones`):**
    - Bandeja de entrada de avisos de prácticas, recordatorios de cuestionarios y asignación de rutinas.
+- Una cuenta de jugador sin ficha vinculada (o sin división) ve el portal vacío con el aviso *"Tu cuenta todavía no fue asignada a una división. Avisale al club."*
 
 ---
 
@@ -218,7 +227,9 @@ categorias ─────< asignaciones >───── rutinas ───< rut
 
 ## 🔒 Seguridad y Reglas por Rol (RLS)
 
-Implementadas en [supabase/policies.sql](supabase/policies.sql):
+Implementadas en [supabase/policies.sql](supabase/policies.sql) y en las migraciones de [supabase/migrations](supabase/migrations):
+- **Cuentas:** solo un preparador puede cambiar `usuarios.rol` y `usuarios.activo` (trigger `usuarios_proteger_campos`); cada usuario edita solo su nombre y avatar.
+- **Registro público:** el trigger `handle_new_user` crea la fila en `usuarios` siempre con rol `jugador`, ignorando lo que mande el cliente.
 - **Preparador Físico:** Cuenta con permisos totales (`ALL`) para crear, consultar, modificar y eliminar cualquier registro de jugadores, rutinas, evaluaciones, asistencias y lesiones.
 - **Jugadores:** Mediante políticas basadas en `auth.uid() = usuario_id`, solo pueden consultar sus propios datos y crear sus propios registros de entrenamiento, partidos y autocríticas.
 
@@ -258,28 +269,46 @@ npm start
 
 ## 🔑 Usuarios de Prueba (Modo Demo Integrado)
 
-Para que puedas explorar la plataforma **sin necesidad de configurar Supabase previamente**, la pantalla de login (`/login`) cuenta con dos botones de acceso rápido con datos precargados:
+Si `NEXT_PUBLIC_SUPABASE_URL` está vacía, la app corre en **modo demo**: los datos se guardan en `localStorage` y se entra **sin contraseña** con estas cuentas (la pantalla `/login` tiene botones de acceso rápido). Con Supabase configurado, este atajo no existe.
 
-| Rol | Correo Demo | Contraseña Demo | Perfil Asignado |
-|---|---|---|---|
-| **Preparador Físico** | `preparador@clubmitre.com` | `password123` | Prof. Carlos Martínez (PF del Plantel) |
-| **Jugador de Fútbol** | `jugador@clubmitre.com` | `password123` | Facundo Juárez (#7, Extremo Titular) |
+| Rol | Correo Demo | Perfil Asignado |
+|---|---|---|
+| **Preparador Físico** | `preparador@clubmitre.com` | Prof. Carlos Martínez (PF del Plantel) |
+| **Jugador de Fútbol** | `jugador@clubmitre.com` | Facundo Juárez (#7, Extremo Titular) |
+| **Jugador sin asignar** | `lautaro@clubmitre.com` | Lautaro Benítez (cuenta sin ficha, para probar la sección Administración) |
+
+Las cuentas que crea un preparador desde Administración → Nuevo Integrante (o el registro público) también sirven para entrar en modo demo.
 
 ---
 
 ## ☁️ Conexión con Supabase en la Nube
 
 1. Regístrate o inicia sesión en [supabase.com](https://supabase.com) y crea un nuevo proyecto.
-2. Abre la pestaña **SQL Editor** y ejecuta los scripts en este orden:
-   1. `supabase/schema.sql` (Crea tablas, tipos enum e índices)
-   2. `supabase/policies.sql` (Aplica las reglas de seguridad RLS)
-   3. `supabase/seed.sql` (Carga jugadores, categorías, rutinas y evaluaciones de ejemplo)
-3. Ve a **Project Settings > API** y copia tu URL y tu clave anónima (`anon key`).
-4. Pégalas en tu archivo `.env.local`:
+2. Abre la pestaña **SQL Editor** y ejecuta los scripts **de a uno, en este orden** (cada uno en su propia ejecución):
+   1. `supabase/schema.sql` (tablas, tipos enum e índices)
+   2. `supabase/policies.sql` (reglas de seguridad RLS)
+   3. `supabase/migrations/20261126_fixture_y_simplificacion.sql` (fixture y participaciones)
+   4. `supabase/migrations/20261127_multiples_divisiones.sql` (divisiones y jugador_divisiones)
+   5. `supabase/migrations/20261201_gestion_de_cuentas.sql` (estado de cuentas, trigger de alta, protección del rol, función `asignar_divisiones` y políticas)
+   6. *(Opcional)* `supabase/seed.sql` (datos de ejemplo). Las fichas del seed quedan sin división: asignalas desde Administración → Divisiones.
+3. Ve a **Project Settings > API** y copia la URL, la clave anónima (`anon key`) y la `service_role key`.
+4. Copia `.env.local.example` a `.env.local` y completalo:
    ```env
    NEXT_PUBLIC_SUPABASE_URL=https://tu-proyecto.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=tu-clave-anonima-aqui
+   SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key   # SOLO servidor: nunca la publiques ni le pongas NEXT_PUBLIC_
    ```
+   La `service_role key` la usa únicamente el Route Handler `/api/admin/integrantes` (alta de cuentas). Reiniciá `npm run dev` después de cambiar variables.
+
+### Crear el primer preparador
+Nadie puede hacerse preparador desde la app: el registro público siempre crea jugadores y solo un preparador cambia roles. El primero se crea a mano:
+1. Registrate en `/registro` con tu email (o creá el usuario en **Authentication > Users**).
+2. En el **SQL Editor** ejecutá (con tu email):
+   ```sql
+   UPDATE public.usuarios SET rol = 'preparador', activo = true WHERE email = 'tu-email@ejemplo.com';
+   ```
+   El trigger que protege el rol deja pasar los cambios hechos desde el SQL Editor (rol `postgres`) y desde la `service_role`; desde la app solo un preparador puede cambiarlo.
+3. Cerrá sesión y volvé a entrar: vas a caer en `/preparador`. Desde Administración se dan de alta el resto de los integrantes.
 
 ---
 
