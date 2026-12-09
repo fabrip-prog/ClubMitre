@@ -31,6 +31,27 @@ export default function SeccionAdministracion() {
 
   return (
     <div className="space-y-4">
+      {/* Aviso de solicitudes de registro pendientes o cuentas inactivas */}
+      {desactivadas > 0 && (
+        <div className="p-4 rounded-2xl border-2 border-blue-400 dark:border-blue-600 bg-blue-50 dark:bg-blue-950/40 flex items-center justify-between gap-3">
+          <div>
+            <h2 className="font-extrabold text-blue-900 dark:text-blue-200 text-sm sm:text-base">
+              {desactivadas === 1
+                ? '1 cuenta pendiente de aprobación o inactiva'
+                : `${desactivadas} cuentas pendientes de aprobación o inactivas`}
+            </h2>
+            <p className="text-xs text-blue-800 dark:text-blue-300">
+              Las personas que se registran quedan bloqueadas hasta que un preparador las apruebe.
+            </p>
+          </div>
+          <Link href="/preparador/administracion/usuarios?tab=pendientes">
+            <Button size="sm" variant="primary">
+              Revisar <FiArrowRight />
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Aviso destacado: cuentas de jugador que todavía ven su portal vacío */}
       {pendientes.length > 0 && (
         <div className="p-4 sm:p-5 rounded-2xl border-2 border-amber-400 dark:border-amber-600 bg-amber-50 dark:bg-amber-950/40 space-y-3">
@@ -95,7 +116,7 @@ export default function SeccionAdministracion() {
           {[
             ['Preparadores', activos('preparador')],
             ['Jugadores', activos('jugador')],
-            ['Desactivadas', desactivadas],
+            ['Pendientes / Inact.', desactivadas],
           ].map(([titulo, valor]) => (
             <div
               key={titulo}

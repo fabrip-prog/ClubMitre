@@ -71,9 +71,10 @@ END $$;
 -- ----------------------------------------------------------------------------
 -- 4. FILA EN `usuarios` PARA CADA CUENTA NUEVA DE AUTH
 -- ----------------------------------------------------------------------------
--- El rol se fija acá y SIEMPRE es 'jugador': se ignora cualquier "rol" que el
--- cliente mande en los metadatos del signUp (el registro es público). Solo un
--- preparador, o el Route Handler de alta, lo cambia después.
+-- El rol se fija acá y SIEMPRE es 'jugador', con activo = false (pendiente de
+-- aprobación): se ignora cualquier "rol" que el cliente mande en los metadatos
+-- del signUp (el registro es público). Solo un preparador lo aprueba luego, o
+-- el Route Handler de alta lo crea ya activo.
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -81,12 +82,13 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
 BEGIN
-  INSERT INTO public.usuarios (id, email, nombre_completo, rol)
+  INSERT INTO public.usuarios (id, email, nombre_completo, rol, activo)
   VALUES (
     NEW.id,
     NEW.email,
     COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data ->> 'nombre_completo'), ''), split_part(NEW.email, '@', 1)),
-    'jugador'
+    'jugador',
+    false
   )
   ON CONFLICT (id) DO NOTHING;
   RETURN NEW;

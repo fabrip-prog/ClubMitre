@@ -6,7 +6,7 @@ import { buscarUsuarioDemo, registrarUsuarioDemo } from '@/lib/admin';
 
 const MOCK_KEY = 'mitre_mock_user';
 const MENSAJE_SIN_PERFIL = 'Tu cuenta no tiene un perfil habilitado en el club. Avisale al club.';
-const MENSAJE_INACTIVA = 'Tu cuenta está desactivada. Avisale al club.';
+const MENSAJE_INACTIVA = 'Tu cuenta está pendiente de aprobación o desactivada. Avisale al club.';
 
 const AuthContext = createContext({
   user: null,
@@ -157,11 +157,15 @@ export function AuthProvider({ children }) {
     }
 
     try {
-      return await supabase.auth.signUp({
+      const res = await supabase.auth.signUp({
         email,
         password,
         options: { data: { nombre_completo: nombre } },
       });
+      if (res.data?.session) {
+        await supabase.auth.signOut();
+      }
+      return res;
     } catch (err) {
       return { data: null, error: err };
     }

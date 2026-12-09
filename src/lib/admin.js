@@ -429,7 +429,7 @@ export function buscarUsuarioDemo({ id, email }) {
   );
 }
 
-// Registro público en modo demo: siempre rol jugador, igual que el trigger de la base.
+// Registro público en modo demo: siempre rol jugador y pendiente de aprobación (activo: false).
 export function registrarUsuarioDemo({ email, nombre }) {
   const usuarios = leerUsuariosDemo();
   const correo = email.trim().toLowerCase();
@@ -441,7 +441,7 @@ export function registrarUsuarioDemo({ email, nombre }) {
     email: correo,
     nombre_completo: nombre.trim() || correo.split('@')[0],
     rol: 'jugador',
-    activo: true,
+    activo: false,
     created_at: new Date().toISOString(),
   };
   guardarUsuariosDemo([...usuarios, usuario]);

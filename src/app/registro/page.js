@@ -32,7 +32,7 @@ export default function RegistroPage() {
     if (error) {
       toast.error('Error al registrar usuario: ' + error.message);
     } else {
-      toast.success('¡Registro exitoso! Iniciá sesión con tus datos.');
+      toast.success('¡Solicitud enviada! Un preparador debe aprobar tu cuenta antes de que puedas iniciar sesión.');
       router.push('/login');
     }
   };
@@ -79,7 +79,7 @@ export default function RegistroPage() {
           />
 
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            La cuenta se crea como jugador. El club te asigna la división; si sos parte del cuerpo técnico, pedile el alta a un preparador.
+            La cuenta se crea como jugador y queda pendiente de aprobación. Un preparador debe habilitar tu acceso antes de que puedas iniciar sesión.
           </p>
 
           <Button type="submit" loading={loading} className="w-full mt-4" size="lg">

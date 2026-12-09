@@ -42,15 +42,23 @@ export default function UsuariosPage() {
   }, []);
 
   useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get('tab');
+    if (tab === 'pendientes') setFiltroRol('pendientes');
     cargar();
   }, [cargar]);
 
   const usuarios = datos?.usuarios || [];
+  const inactivosCount = useMemo(() => usuarios.filter((u) => u.activo === false).length, [usuarios]);
 
   const filtrados = useMemo(() => {
     const texto = busqueda.trim().toLowerCase();
     return usuarios.filter((u) => {
-      const coincideRol = filtroRol === 'todos' || u.rol === filtroRol;
+      const coincideRol =
+        filtroRol === 'todos'
+          ? true
+          : filtroRol === 'pendientes'
+          ? u.activo === false
+          : u.rol === filtroRol;
       const coincideTexto =
         !texto || u.nombre_completo?.toLowerCase().includes(texto) || u.email?.toLowerCase().includes(texto);
       return coincideRol && coincideTexto;
@@ -59,6 +67,7 @@ export default function UsuariosPage() {
 
   const tabs = [
     { id: 'todos', label: 'Todos', badge: usuarios.length || null },
+    { id: 'pendientes', label: 'Pendientes / Inactivas', badge: inactivosCount || null },
     ...ROLES.map((r) => ({
       id: r,
       label: ETIQUETAS_ROL[r],
@@ -85,7 +94,7 @@ export default function UsuariosPage() {
       } else {
         const activar = accion.usuario.activo === false;
         await cambiarEstadoCuenta(accion.usuario.id, activar, user?.id);
-        toast.success(`Cuenta ${activar ? 'activada' : 'desactivada'}.`);
+        toast.success(activar ? 'Cuenta aprobada y activada.' : 'Cuenta desactivada.');
       }
       setAccion(null);
       await cargar();
@@ -184,7 +193,7 @@ export default function UsuariosPage() {
                       </td>
                       <td className="px-4 py-3">
                         <Badge variant={activo ? 'success' : 'warning'} size="sm" dot>
-                          {activo ? 'Activa' : 'Desactivada'}
+                          {activo ? 'Activa' : 'Pendiente / Inactiva'}
                         </Badge>
                       </td>
                       <td className="px-4 py-3">
@@ -207,7 +216,7 @@ export default function UsuariosPage() {
                             title={bloqueoEstado || undefined}
                             onClick={() => setAccion({ tipo: 'estado', usuario: u })}
                           >
-                            {activo ? 'Desactivar' : 'Activar'}
+                            {activo ? 'Desactivar' : 'Aprobar / Activar'}
                           </Button>
                         </div>
                       </td>
@@ -224,7 +233,7 @@ export default function UsuariosPage() {
       <Modal
         isOpen={Boolean(accion)}
         onClose={cerrarModal}
-        title={accion?.tipo === 'rol' ? 'Cambiar rol' : accion?.usuario.activo === false ? 'Activar cuenta' : 'Desactivar cuenta'}
+        title={accion?.tipo === 'rol' ? 'Cambiar rol' : accion?.usuario.activo === false ? 'Aprobar / Activar cuenta' : 'Desactivar cuenta'}
         size="sm"
       >
         {accion && (
